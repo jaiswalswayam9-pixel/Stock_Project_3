@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}StockVision AI — Advanced Stock Analytics & Prediction Platform{% endblock %}</title>
+    
+    <!-- Design System Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation Drawer -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-logo">◈</div>
+                <div class="brand-text">StockVision AI</div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="{{ url_for('index') }}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+                    <span class="nav-icon">📊</span>
+                    <span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('predictions') }}" class="nav-link {% if active_page == 'predictions' %}active{% endif %}">
+                    <span class="nav-icon">🎯</span>
+                    <span>Predictions</span>
+                </a>
+                <a href="{{ url_for('database') }}" class="nav-link {% if active_page == 'database' %}active{% endif %}">
+                    <span class="nav-icon">🗄️</span>
+                    <span>Database</span>
+                </a>
+                <a href="{{ url_for('models') }}" class="nav-link {% if active_page == 'models' %}active{% endif %}">
+                    <span class="nav-icon">🧪</span>
+                    <span>Model Insights</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                v1.1.0 · Powered by ML
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Status Bar -->
+            <header class="top-bar">
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <button class="hamburger-btn">☰</button>
+                    <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+                </div>
+                
+                <div class="top-bar-right">
+                    <div class="system-status">
+                        {% if model_trained %}
+                            <div class="status-dot"></div>
+                            <span>AI Engines: Active</span>
+                        {% else %}
+                            <div class="status-dot warning"></div>
+                            <span>AI Engines: Training Needed</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Dynamic Content Load -->
+            <div class="content-area">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Interface Script -->
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

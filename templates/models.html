@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% set active_page = "models" %}
+
+{% block title %}StockVision AI — Machine Learning Model Analytics{% endblock %}
+{% block page_title %}Model Calibration & Validation{% endblock %}
+
+{% block content %}
+    <!-- Model Training Performance Metadata -->
+    {% if training_info %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Training Pipeline Metadata</h2>
+        </div>
+        <div class="metadata-grid">
+            <div class="metadata-item">
+                <span class="metadata-lbl">Pipeline Date</span>
+                <span class="metadata-val">{{ training_info.training_date }}</span>
+            </div>
+            <div class="metadata-item">
+                <span class="metadata-lbl">Total Dataset Rows</span>
+                <span class="metadata-val">{{ training_info.total_rows }}</span>
+            </div>
+            <div class="metadata-item">
+                <span class="metadata-lbl">Engineered Features</span>
+                <span class="metadata-val">{{ training_info.feature_count }} features</span>
+            </div>
+            <div class="metadata-item">
+                <span class="metadata-lbl">Validation Portion</span>
+                <span class="metadata-val">{{ training_info.test_size_pct }}% (Hold-out)</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Comparison Chart Visuals -->
+    <div class="chart-grid">
+        <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+                <h2 class="card-title">Prediction Error Comparison (MAE & RMSE)</h2>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="modelComparisonChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+                <h2 class="card-title">Variance Explanation (R² Score)</h2>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="r2ScoreChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Complete Models Comparison Table -->
+    <div class="card" style="margin-top: 24px;">
+        <div class="card-header">
+            <h2 class="card-title">Model Evaluation Records</h2>
+        </div>
+        {% if results_table %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Model Architecture</th>
+                        <th>Mean Absolute Error (MAE)</th>
+                        <th>Mean Squared Error (MSE)</th>
+                        <th>Root Mean Squared Error (RMSE)</th>
+                        <th>R² Fit Score</th>
+                        <th>Mean Absolute Pct Error (MAPE)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in results_table %}
+                    <tr class="{% if row.Model == best_model %}highlighted{% endif %}">
+                        <td>
+                            {{ row.Model }}
+                            {% if row.Model == best_model %}
+                                <span class="badge-symbol" style="background: rgba(16, 185, 129, 0.15); color: var(--success); margin-left: 8px;">★ Best Performer</span>
+                            {% endif %}
+                        </td>
+                        <td>${{ "%.4f"|format(row.MAE) }}</td>
+                        <td>${{ "%.4f"|format(row.MSE) }}</td>
+                        <td>${{ "%.4f"|format(row.RMSE) }}</td>
+                        <td>{{ "%.4f"|format(row.R2) }}</td>
+                        <td>{{ "%.2f"|format(row.MAPE) }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="padding: 30px; text-align: center; color: var(--text-muted);">
+            Metrics records are missing. Please calibrate models first.
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Metric Reference Definitions -->
+    <div class="card-header" style="margin-top: 32px; margin-bottom: 8px;">
+        <h2 class="card-title">Validation Metric References</h2>
+    </div>
+    
+    <div class="metric-cards-container">
+        <div class="metric-desc-card">
+            <h3 class="metric-desc-title">Mean Absolute Error (MAE)</h3>
+            <p class="metric-desc-text">Represents the average of absolute differences between actual values and predicted values. It indicates the expected average dollar deviation in model predictions.</p>
+        </div>
+        <div class="metric-desc-card">
+            <h3 class="metric-desc-title">Root Mean Squared Error (RMSE)</h3>
+            <p class="metric-desc-text">The square root of the average of squared errors. RMSE penalizes larger outliers more heavily than MAE, making it critical for high-variance financial targets.</p>
+        </div>
+        <div class="metric-desc-card">
+            <h3 class="metric-desc-title">R-Squared Coefficient (R²)</h3>
+            <p class="metric-desc-text">Indicates the proportion of variance in the dependent variable that is predictable from the independent variables. Higher values (max 1.0) signify superior data fitting.</p>
+        </div>
+        <div class="metric-desc-card">
+            <h3 class="metric-desc-title">Mean Absolute Pct Error (MAPE)</h3>
+            <p class="metric-desc-text">A percentage metric measuring the size of forecasting errors. It offers relative scale compared to price, e.g., predictions are off by an average of 1.2%.</p>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Variables for models comparison charts
+    window.modelChartData = {
+        models: {{ chart_data.models | tojson }},
+        mae: {{ chart_data.mae | tojson }},
+        rmse: {{ chart_data.rmse | tojson }},
+        r2: {{ chart_data.r2 | tojson }},
+        best_model: "{{ best_model }}"
+    };
+</script>
+{% endblock %}

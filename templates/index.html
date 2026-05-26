@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% set active_page = "dashboard" %}
+
+{% block title %}StockVision AI — Financial Predictive Intelligence{% endblock %}
+{% block page_title %}Predictive Analytics Dashboard{% endblock %}
+
+{% block content %}
+    <!-- KPI Counters Grid -->
+    <div class="kpi-grid">
+        <div class="card kpi-card">
+            <span class="kpi-label">Historical Data Records</span>
+            <span class="kpi-value animate-counter" data-value="{{ kpi.total_records }}">0</span>
+            <div class="kpi-indicator good">
+                <span>⚡</span>
+                <span>Active SQLite database feed</span>
+            </div>
+        </div>
+        <div class="card kpi-card">
+            <span class="kpi-label">Optimal Model Fit (R²)</span>
+            <span class="kpi-value animate-counter" data-value="{{ kpi.best_r2 }}">0.00</span>
+            <div class="kpi-indicator good">
+                <span>📈</span>
+                <span>Highly predictive fit</span>
+            </div>
+        </div>
+        <div class="card kpi-card">
+            <span class="kpi-label">Market Assets Tracked</span>
+            <span class="kpi-value animate-counter" data-value="{{ kpi.symbols_count }}">0</span>
+            <div class="kpi-indicator neutral">
+                <span>💼</span>
+                <span>TSLA, AAPL, MSFT equities</span>
+            </div>
+        </div>
+        <div class="card kpi-card">
+            <span class="kpi-label">Inference Accuracy</span>
+            <span class="kpi-value animate-counter" data-value="{{ kpi.avg_accuracy }}%">0.00%</span>
+            <div class="kpi-indicator good">
+                <span>🎯</span>
+                <span>Calculated via (100 - MAPE)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Inference Model Accent Banner -->
+    {% if model_trained %}
+    <div class="best-model-banner">
+        <div class="best-model-icon">🏆</div>
+        <div class="best-model-info">
+            <div class="banner-label">Active Predictive Engine</div>
+            <div class="banner-title">{{ best_model }}</div>
+            <div class="banner-desc">This model outperformed other architectures on the testing validation subset and was dynamically loaded for inference.</div>
+        </div>
+        <div class="best-model-metrics">
+            <span>R² Score: <strong>{{ "%.4f"|format(kpi.best_r2) }}</strong></span>
+            <span>RMSE: <strong>${{ "%.2f"|format(kpi.best_rmse) }}</strong></span>
+        </div>
+    </div>
+    {% else %}
+    <div class="best-model-banner" style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(7, 11, 19, 0.05) 100%); border-color: rgba(239, 68, 68, 0.2);">
+        <div class="best-model-icon" style="background: rgba(239, 68, 68, 0.15); color: var(--danger); box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);">⚠️</div>
+        <div class="best-model-info">
+            <div class="banner-label" style="color: var(--danger);">Inference Engine Offline</div>
+            <div class="banner-title" style="color: var(--danger);">ML Models Uninitialized</div>
+            <div class="banner-desc">No pre-trained weights found. Please run the model training script to initialize the prediction capabilities.</div>
+        </div>
+        <div class="best-model-metrics" style="border-color: rgba(239, 68, 68, 0.1);">
+            <span style="color: var(--danger);">Run: <code>python train_model.py</code></span>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Next-Day Prediction Signals Grid -->
+    <div class="card-header" style="margin-top: 32px;">
+        <h2 class="card-title">Next-Day Price Predictions</h2>
+    </div>
+    
+    <div class="prediction-grid">
+        {% for card in prediction_cards %}
+        <div class="card prediction-card">
+            <div class="pred-header">
+                <span class="pred-symbol symbol-{{ card.symbol }}">{{ card.symbol }}</span>
+                {% if card.confidence %}
+                <span class="pred-confidence">Confidence: <strong>{{ card.confidence }}%</strong></span>
+                {% endif %}
+            </div>
+            
+            <div class="pred-price-row">
+                <div class="price-item">
+                    <span class="price-lbl">Last Close</span>
+                    <span class="price-val">${{ "%.2f"|format(card.current_price) }}</span>
+                </div>
+                <div class="price-arrow">→</div>
+                <div class="price-item">
+                    <span class="price-lbl">Predicted Close</span>
+                    <span class="price-val predicted">
+                        {% if card.predicted_price > 0 %}
+                            ${{ "%.2f"|format(card.predicted_price) }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+            
+            {% if card.predicted_price > 0 %}
+            <div class="change-pill {{ card.direction }}">
+                <span>
+                    {% if card.direction == 'up' %}▲{% elif card.direction == 'down' %}▼{% else %}▬{% endif %}
+                </span>
+                <span>
+                    {% if card.change >= 0 %}+{% endif %}${{ "%.2f"|format(card.change) }} 
+                    ({% if card.change_pct >= 0 %}+{% endif %}{{ card.change_pct }}%)
+                </span>
+            </div>
+            {% endif %}
+            
+            <div class="pred-date">Computed from data on {{ card.date }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Stock Market Analytics Visualizations -->
+    <div class="card" style="margin-top: 32px;">
+        <div class="card-header">
+            <h2 class="card-title">Historical Stock Price Trends (Last 30 Days)</h2>
+        </div>
+        <div class="chart-wrapper">
+            <canvas id="stockPriceChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Model Selection Overview -->
+    <div class="card" style="margin-top: 32px;">
+        <div class="card-header">
+            <h2 class="card-title">Model Performance Directory</h2>
+        </div>
+        {% if results_table %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Model Pipeline Architecture</th>
+                        <th>Mean Absolute Error (MAE)</th>
+                        <th>Root Mean Squared Error (RMSE)</th>
+                        <th>R² Fit Score</th>
+                        <th>Mean Absolute Pct Error (MAPE)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in results_table %}
+                    <tr class="{% if row.Model == best_model %}highlighted{% endif %}">
+                        <td>
+                            {{ row.Model }}
+                            {% if row.Model == best_model %}
+                                <span class="badge-symbol" style="background: rgba(16, 185, 129, 0.15); color: var(--success); margin-left: 8px;">Active</span>
+                            {% endif %}
+                        </td>
+                        <td>${{ "%.4f"|format(row.MAE) }}</td>
+                        <td>${{ "%.4f"|format(row.RMSE) }}</td>
+                        <td>{{ "%.4f"|format(row.R2) }}</td>
+                        <td>{{ "%.2f"|format(row.MAPE) }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="padding: 30px; text-align: center; color: var(--text-muted);">
+            No performance logs found. Train the ML models to register metrics.
+        </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Injected variables for dashboard.js to generate charts
+    window.chartData = {{ chart_data | tojson }};
+</script>
+{% endblock %}

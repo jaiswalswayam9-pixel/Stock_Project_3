@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% set active_page = "database" %}
+
+{% block title %}StockVision AI — Historical Ledger Browser{% endblock %}
+{% block page_title %}Structured Historical Ledger{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Database Browser (stock_prices table)</h2>
+        </div>
+        
+        <!-- Search and Filtering Form -->
+        <form method="GET" action="{{ url_for('database') }}" class="control-bar">
+            <div class="filter-group">
+                <label for="symbol" style="font-size: 13px; color: var(--text-secondary); font-weight: 500;">Filter Asset:</label>
+                <select name="symbol" id="symbol" class="select-control" onchange="this.form.submit()">
+                    <option value="" {% if symbol_filter == "" %}selected{% endif %}>All Assets (TSLA, AAPL, MSFT)</option>
+                    <option value="TSLA" {% if symbol_filter == "TSLA" %}selected{% endif %}>Tesla Inc. (TSLA)</option>
+                    <option value="AAPL" {% if symbol_filter == "AAPL" %}selected{% endif %}>Apple Inc. (AAPL)</option>
+                    <option value="MSFT" {% if symbol_filter == "MSFT" %}selected{% endif %}>Microsoft Corp. (MSFT)</option>
+                </select>
+                
+                <span style="font-size: 13px; color: var(--text-muted); margin-left: 8px;">
+                    Total Query Records: <strong>{{ total_records }}</strong>
+                </span>
+            </div>
+            
+            <a href="{{ url_for('database') }}" class="page-btn" style="text-decoration: none;">Reset Filters</a>
+        </form>
+
+        <!-- Records Table -->
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Asset</th>
+                        <th>Date</th>
+                        <th>Open</th>
+                        <th>High</th>
+                        <th>Low</th>
+                        <th>Close</th>
+                        <th>Adj Close</th>
+                        <th>Volume</th>
+                        <th>Daily Return</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in records %}
+                    <tr>
+                        <td>
+                            <span class="badge-symbol symbol-{{ row.symbol }}">{{ row.symbol }}</span>
+                        </td>
+                        <td>{{ row.date }}</td>
+                        <td>${{ "%.2f"|format(row.open) }}</td>
+                        <td class="text-success">${{ "%.2f"|format(row.high) }}</td>
+                        <td class="text-danger">${{ "%.2f"|format(row.low) }}</td>
+                        <td>${{ "%.2f"|format(row.close) }}</td>
+                        <td style="font-weight: 600;">${{ "%.2f"|format(row.adj_close) }}</td>
+                        <td>{{ "{:,}".format(row.volume) }}</td>
+                        <td class="{% if row.daily_return > 0 %}text-success{% elif row.daily_return < 0 %}text-danger{% endif %}" style="font-weight: 500;">
+                            {% if row.daily_return > 0 %}+{% endif %}{{ "%.2f"|format(row.daily_return) }}%
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Server-side Pagination -->
+        {% if total_pages > 1 %}
+        <div class="pagination">
+            <!-- First and Prev Buttons -->
+            <a href="{{ url_for('database', page=1, symbol=symbol_filter) }}" 
+               class="page-btn" 
+               {% if page == 1 %}style="pointer-events: none; opacity: 0.5;"{% endif %}>
+                « First
+            </a>
+            
+            <a href="{{ url_for('database', page=page-1, symbol=symbol_filter) }}" 
+               class="page-btn" 
+               {% if page == 1 %}style="pointer-events: none; opacity: 0.5;"{% endif %}>
+                ‹ Prev
+            </a>
+            
+            <!-- Page Indicator -->
+            <span class="page-indicator">
+                Page <strong>{{ page }}</strong> of <strong>{{ total_pages }}</strong>
+            </span>
+            
+            <!-- Next and Last Buttons -->
+            <a href="{{ url_for('database', page=page+1, symbol=symbol_filter) }}" 
+               class="page-btn" 
+               {% if page == total_pages %}style="pointer-events: none; opacity: 0.5;"{% endif %}>
+                Next ›
+            </a>
+            
+            <a href="{{ url_for('database', page=total_pages, symbol=symbol_filter) }}" 
+               class="page-btn" 
+               {% if page == total_pages %}style="pointer-events: none; opacity: 0.5;"{% endif %}>
+                Last »
+            </a>
+        </div>
+        {% endif %}
+    </div>
+{% endblock %}

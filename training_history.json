@@ -1,0 +1,43 @@
+{
+    "training_date": "2026-05-23 08:42:22",
+    "total_rows": 1140,
+    "feature_count": 26,
+    "test_size_pct": 20,
+    "best_model": "Linear Regression",
+    "best_r2": 0.9606,
+    "best_rmse": 3.881,
+    "best_mape": 1.5767,
+    "symbols": [
+        "TSLA",
+        "AAPL",
+        "MSFT"
+    ],
+    "feature_names": [
+        "open",
+        "high",
+        "low",
+        "close",
+        "adj_close",
+        "volume",
+        "daily_return",
+        "sma_5",
+        "sma_10",
+        "sma_20",
+        "ema_5",
+        "ema_12",
+        "lag_1",
+        "lag_2",
+        "lag_3",
+        "rolling_std_5",
+        "rolling_std_10",
+        "daily_range",
+        "daily_range_pct",
+        "price_momentum",
+        "volume_sma_5",
+        "volume_ratio",
+        "rsi_14",
+        "symbol_AAPL",
+        "symbol_MSFT",
+        "symbol_TSLA"
+    ]
+}

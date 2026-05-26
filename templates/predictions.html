@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% set active_page = "predictions" %}
+
+{% block title %}StockVision AI — Real-Time Inference Signals{% endblock %}
+{% block page_title %}Inference Models & Predictions{% endblock %}
+
+{% block content %}
+    <!-- Asset Navigation Tabs -->
+    <div class="control-bar" style="margin-bottom: 24px;">
+        <div class="filter-group">
+            <span style="font-size: 13px; color: var(--text-secondary); font-weight: 500;">Select Analytics Target:</span>
+            {% for card in prediction_cards %}
+                <a href="{{ url_for('predictions', symbol=card.symbol) }}" 
+                   class="page-btn {% if selected_symbol == card.symbol %}active{% endif %}"
+                   style="text-decoration: none; display: inline-block;">
+                    {{ card.symbol }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Active Target Inference Details Card -->
+    {% set active_card = none %}
+    {% for card in prediction_cards %}
+        {% if card.symbol == selected_symbol %}
+            {% set active_card = card %}
+        {% endif %}
+    {% endfor %}
+
+    {% if active_card %}
+    <div class="card" style="border-left: 4px solid 
+        {% if selected_symbol == 'TSLA' %}var(--accent-tertiary)
+        {% elif selected_symbol == 'AAPL' %}var(--info)
+        {% else %}var(--accent-secondary){% endif %};">
+        
+        <div class="prediction-grid" style="grid-template-columns: 1fr 1.5fr; gap: 32px; margin-bottom: 0;">
+            <!-- Left Info Panel -->
+            <div>
+                <div class="pred-header">
+                    <span class="pred-symbol symbol-{{ selected_symbol }}">{{ selected_symbol }}</span>
+                    {% if active_card.confidence %}
+                        <span class="pred-confidence">Confidence Score: <strong style="color: var(--accent-primary);">{{ active_card.confidence }}%</strong></span>
+                    {% endif %}
+                </div>
+                
+                <div class="pred-price-row" style="margin-top: 24px;">
+                    <div class="price-item">
+                        <span class="price-lbl" style="font-size: 11px;">Latest Adjusted Close</span>
+                        <span class="price-val" style="font-size: 26px;">${{ "%.2f"|format(active_card.current_price) }}</span>
+                    </div>
+                    <div class="price-arrow" style="font-size: 24px; padding-bottom: 4px;">→</div>
+                    <div class="price-item">
+                        <span class="price-lbl" style="font-size: 11px; color: var(--accent-primary);">Predicted Close</span>
+                        <span class="price-val predicted" style="font-size: 30px;">
+                            ${{ "%.2f"|format(active_card.predicted_price) }}
+                        </span>
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 20px;">
+                    <div class="change-pill {{ active_card.direction }}" style="font-size: 14px; padding: 8px 16px;">
+                        <span>{% if active_card.direction == 'up' %}▲ Expecting Upside{% elif active_card.direction == 'down' %}▼ Expecting Downside{% else %}▬ Consolidating{% endif %}</span>
+                        <span>
+                            ({% if active_card.change >= 0 %}+{% endif %}${{ "%.2f"|format(active_card.change) }} / 
+                            {% if active_card.change_pct >= 0 %}+{% endif %}{{ active_card.change_pct }}%)
+                        </span>
+                    </div>
+                    <span style="font-size: 12px; color: var(--text-muted);">
+                        * Inference calculations are derived from lagging indicators, rolling price averages, standard deviation volatility, and momentum oscillators.
+                    </span>
+                </div>
+            </div>
+            
+            <!-- Right Prediction Details Panel -->
+            <div style="border-left: 1px solid var(--border-primary); padding-left: 32px; display: flex; flex-direction: column; justify-content: center;">
+                <div style="font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); text-transform: uppercase; margin-bottom: 12px;">Inference Indicators</div>
+                <div class="metadata-grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 0;">
+                    <div class="metadata-item">
+                        <span class="metadata-lbl">Data Date Range</span>
+                        <span class="metadata-val">{{ active_card.date }}</span>
+                    </div>
+                    <div class="metadata-item">
+                        <span class="metadata-lbl">Forecast Horizon</span>
+                        <span class="metadata-val">T+1 Day</span>
+                    </div>
+                    <div class="metadata-item">
+                        <span class="metadata-lbl">Engine Architecture</span>
+                        <span class="metadata-val">{{ model_name }}</span>
+                    </div>
+                    <div class="metadata-item">
+                        <span class="metadata-lbl">Database Source</span>
+                        <span class="metadata-val">stock_prices</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Forecasting & Importance Graphs -->
+    <div class="chart-grid">
+        <!-- Next-Day Prediction Overlay Chart -->
+        <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+                <h2 class="card-title">{{ selected_symbol }} Trend & Predictive Forecast Overlay</h2>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="predictionChart"></canvas>
+            </div>
+        </div>
+
+        <!-- ML Feature Weights Chart -->
+        <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+                <h2 class="card-title">Top 10 Feature Weights (Predictive Significance)</h2>
+            </div>
+            <div class="chart-wrapper">
+                {% if feature_importance %}
+                    <canvas id="featureImportanceChart"></canvas>
+                {% else %}
+                    <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-muted);">
+                        Feature weights unavailable for the active model.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Variables for specific charting rendering
+    window.predictionChartData = {
+        symbol: "{{ selected_symbol }}",
+        labels: {{ selected_chart.labels | tojson }},
+        prices: {{ selected_chart.prices | tojson }},
+        predicted_price: {{ active_card.predicted_price }}
+    };
+    
+    window.featureImportance = {{ feature_importance | tojson }};
+</script>
+{% endblock %}
